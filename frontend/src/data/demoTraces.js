@@ -1,111 +1,85 @@
-// Fixed presentation fixtures. The frontend does not validate these snippets;
-// the C service owns the analyzer. Replace fixtures with API responses on Run.
+// Fixed display fixtures only. All submitted source is analyzed by the C service.
 const trace = (entries) => entries.map((entry, index) => ({ step: index + 1, ...entry }));
 
 export const demos = [
   {
-    id: 'valid-json',
-    label: 'Valid Nested JSON',
-    icon: 'braces',
-    code: `{
-  "user": {
-    "name": "Ada",
-    "roles": ["admin", "editor"]
-  }
-}`,
+    id: 'balanced-c', label: 'Balanced C', icon: 'braces',
+    code: `#include <stdio.h>\nint main(void) {\n  int grid[2] = { 1, 2 };\n  return grid[0];\n}`,
     result: {
       isValid: true,
-      metrics: { totalSteps: 6, maxStackDepth: 3, executionTimeMs: 0.18 },
+      metrics: { totalSteps: 10, maxStackDepth: 3, executionTimeMs: 0.2, timeComplexity: 'O(n)', spaceComplexity: 'O(n)' },
       error: null,
       trace: trace([
-        { action: 'PUSH', char: '{', line: 1, col: 1, stackSnapshot: ['{'], pairId: 'json-root' },
-        { action: 'PUSH', char: '{', line: 2, col: 11, stackSnapshot: ['{', '{'], pairId: 'json-user' },
-        { action: 'PUSH', char: '[', line: 4, col: 14, stackSnapshot: ['{', '{', '['], pairId: 'json-roles' },
-        { action: 'POP', char: ']', line: 4, col: 33, stackSnapshot: ['{', '{'], pairId: 'json-roles' },
-        { action: 'POP', char: '}', line: 5, col: 3, stackSnapshot: ['{'], pairId: 'json-user' },
-        { action: 'POP', char: '}', line: 6, col: 1, stackSnapshot: [], pairId: 'json-root' },
+        { action: 'PUSH', char: '(', line: 2, col: 9, stackSnapshot: ['('], pairId: 'main-params' },
+        { action: 'POP', char: ')', line: 2, col: 13, stackSnapshot: [], pairId: 'main-params' },
+        { action: 'PUSH', char: '{', line: 2, col: 15, stackSnapshot: ['{'], pairId: 'main-body' },
+        { action: 'PUSH', char: '[', line: 3, col: 11, stackSnapshot: ['{', '['], pairId: 'grid-size' },
+        { action: 'POP', char: ']', line: 3, col: 13, stackSnapshot: ['{'], pairId: 'grid-size' },
+        { action: 'PUSH', char: '{', line: 3, col: 17, stackSnapshot: ['{', '{'], pairId: 'initializer' },
+        { action: 'POP', char: '}', line: 3, col: 24, stackSnapshot: ['{'], pairId: 'initializer' },
+        { action: 'PUSH', char: '[', line: 4, col: 14, stackSnapshot: ['{', '['], pairId: 'return-index' },
+        { action: 'POP', char: ']', line: 4, col: 16, stackSnapshot: ['{'], pairId: 'return-index' },
+        { action: 'POP', char: '}', line: 5, col: 1, stackSnapshot: [], pairId: 'main-body' },
       ]),
     },
   },
   {
-    id: 'missing-closer',
-    label: 'Missing Closing Brace',
-    icon: 'alert',
-    code: `function createUser() {
-  return {
-    name: "Ada",
-    active: true
-  };`,
+    id: 'missing-closer', label: 'Missing Closing Brace', icon: 'alert',
+    code: `int main(void) {\n  if (1) {\n    return 0;`,
     result: {
       isValid: false,
-      metrics: { totalSteps: 3, maxStackDepth: 2, executionTimeMs: 0.12 },
-      error: {
-        type: 'UNCLOSED_OPENING_BRACKET',
-        message: "Unclosed '{' from Line 1, Col 24",
-        line: 5,
-        column: 5,
-        expected: '}',
-        found: null,
-      },
+      metrics: { totalSteps: 8, maxStackDepth: 2, executionTimeMs: 0.15, timeComplexity: 'O(n)', spaceComplexity: 'O(n)' },
+      error: { type: 'UNCLOSED_DELIMITER', message: "Unclosed '{' from Line 2, Col 10", line: 2, column: 10, expected: '}', found: null },
       trace: trace([
-        { action: 'PUSH', char: '(', line: 1, col: 21, stackSnapshot: ['('], pairId: 'fn-parens' },
-        { action: 'POP', char: ')', line: 1, col: 22, stackSnapshot: [], pairId: 'fn-parens' },
-        { action: 'PUSH', char: '{', line: 1, col: 24, stackSnapshot: ['{'], pairId: 'fn-body' },
-        { action: 'PUSH', char: '{', line: 2, col: 10, stackSnapshot: ['{', '{'], pairId: 'object-body' },
-        { action: 'POP', char: '}', line: 5, col: 3, stackSnapshot: ['{'], pairId: 'object-body' },
-        { action: 'ERROR', char: null, line: 5, col: 5, stackSnapshot: ['{'], pairId: null },
+        { action: 'PUSH', char: '(', line: 1, col: 9, stackSnapshot: ['('], pairId: 'main-params' },
+        { action: 'POP', char: ')', line: 1, col: 13, stackSnapshot: [], pairId: 'main-params' },
+        { action: 'PUSH', char: '{', line: 1, col: 15, stackSnapshot: ['{'], pairId: 'main-body' },
+        { action: 'PUSH', char: '(', line: 2, col: 6, stackSnapshot: ['{', '('], pairId: 'if-condition' },
+        { action: 'POP', char: ')', line: 2, col: 8, stackSnapshot: ['{'], pairId: 'if-condition' },
+        { action: 'PUSH', char: '{', line: 2, col: 10, stackSnapshot: ['{', '{'], pairId: 'if-body' },
+        { action: 'ERROR', char: '}', line: 2, col: 10, stackSnapshot: ['{'], pairId: null },
+        { action: 'ERROR', char: '}', line: 1, col: 15, stackSnapshot: [], pairId: null },
       ]),
     },
   },
   {
-    id: 'cross-nested',
-    label: 'Cross-Nested Trap ([)]',
-    icon: 'cross',
-    code: `const values = {
-  list: [1, 2, 3)
-};`,
+    id: 'cross-nested', label: 'Incorrect Nesting', icon: 'cross',
+    code: `int main(void) {\n  if (items[0)\n}`,
     result: {
       isValid: false,
-      metrics: { totalSteps: 4, maxStackDepth: 3, executionTimeMs: 0.14 },
-      error: {
-        type: 'MISMATCHED_CLOSING_BRACKET',
-        message: "Expected ']' to close '[' from Line 2, Col 9, but found ')'",
-        line: 2,
-        column: 18,
-        expected: ']',
-        found: ')',
-      },
+      metrics: { totalSteps: 7, maxStackDepth: 2, executionTimeMs: 0.16, timeComplexity: 'O(n)', spaceComplexity: 'O(n)' },
+      error: { type: 'MISMATCHED_DELIMITER', message: "Expected ']' but found ')'", line: 2, column: 14, expected: ']', found: ')' },
       trace: trace([
-        { action: 'PUSH', char: '{', line: 1, col: 16, stackSnapshot: ['{'], pairId: 'trap-root' },
-        { action: 'PUSH', char: '[', line: 2, col: 9, stackSnapshot: ['{', '['], pairId: 'trap-array' },
-        { action: 'ERROR', char: ')', line: 2, col: 18, stackSnapshot: ['{', '['], pairId: null },
+        { action: 'PUSH', char: '(', line: 1, col: 9, stackSnapshot: ['('], pairId: 'main-params' },
+        { action: 'POP', char: ')', line: 1, col: 13, stackSnapshot: [], pairId: 'main-params' },
+        { action: 'PUSH', char: '{', line: 1, col: 15, stackSnapshot: ['{'], pairId: 'main-body' },
+        { action: 'PUSH', char: '(', line: 2, col: 6, stackSnapshot: ['{', '('], pairId: 'if-condition' },
+        { action: 'PUSH', char: '[', line: 2, col: 10, stackSnapshot: ['{', '(', '['], pairId: 'array-index' },
+        { action: 'ERROR', char: ')', line: 2, col: 12, stackSnapshot: ['{', '(', '['], pairId: null },
+        { action: 'ERROR', char: '}', line: 3, col: 1, stackSnapshot: ['{', '(', '['], pairId: null },
       ]),
     },
   },
   {
-    id: 'deep-nesting',
-    label: 'Deep Recursion',
-    icon: 'layers',
-    code: `function walk(node) {
-  if (node) {
-    return walk(node.next);
-  }
-}`,
+    id: 'deep-nesting', label: 'Nested Scopes', icon: 'layers',
+    code: `int main(void) {\n  if (1) {\n    while (1) {\n      return 0;\n    }\n  }\n}`,
     result: {
       isValid: true,
-      metrics: { totalSteps: 6, maxStackDepth: 3, executionTimeMs: 0.16 },
+      metrics: { totalSteps: 12, maxStackDepth: 3, executionTimeMs: 0.19, timeComplexity: 'O(n)', spaceComplexity: 'O(n)' },
       error: null,
       trace: trace([
-        { action: 'PUSH', char: '(', line: 1, col: 14, stackSnapshot: ['('], pairId: 'walk-params' },
-        { action: 'POP', char: ')', line: 1, col: 19, stackSnapshot: [], pairId: 'walk-params' },
-        { action: 'PUSH', char: '{', line: 1, col: 21, stackSnapshot: ['{'], pairId: 'walk-body' },
-        { action: 'PUSH', char: '(', line: 2, col: 5, stackSnapshot: ['{', '('], pairId: 'if-parens' },
-        { action: 'POP', char: ')', line: 2, col: 10, stackSnapshot: ['{'], pairId: 'if-parens' },
-        { action: 'PUSH', char: '{', line: 2, col: 12, stackSnapshot: ['{', '{'], pairId: 'if-body' },
-        { action: 'PUSH', char: '(', line: 3, col: 16, stackSnapshot: ['{', '{', '('], pairId: 'walk-call' },
-        { action: 'POP', char: ')', line: 3, col: 26, stackSnapshot: ['{', '{'], pairId: 'walk-call' },
-        { action: 'POP', char: '}', line: 4, col: 3, stackSnapshot: ['{'], pairId: 'if-body' },
-        { action: 'POP', char: '}', line: 5, col: 1, stackSnapshot: [], pairId: 'walk-body' },
+        { action: 'PUSH', char: '(', line: 1, col: 9, stackSnapshot: ['('], pairId: 'main-params' },
+        { action: 'POP', char: ')', line: 1, col: 13, stackSnapshot: [], pairId: 'main-params' },
+        { action: 'PUSH', char: '{', line: 1, col: 15, stackSnapshot: ['{'], pairId: 'main-body' },
+        { action: 'PUSH', char: '(', line: 2, col: 6, stackSnapshot: ['{', '('], pairId: 'if-condition' },
+        { action: 'POP', char: ')', line: 2, col: 8, stackSnapshot: ['{'], pairId: 'if-condition' },
+        { action: 'PUSH', char: '{', line: 2, col: 10, stackSnapshot: ['{', '{'], pairId: 'if-body' },
+        { action: 'PUSH', char: '(', line: 3, col: 12, stackSnapshot: ['{', '{', '('], pairId: 'while-condition' },
+        { action: 'POP', char: ')', line: 3, col: 14, stackSnapshot: ['{', '{'], pairId: 'while-condition' },
+        { action: 'PUSH', char: '{', line: 3, col: 16, stackSnapshot: ['{', '{', '{'], pairId: 'while-body' },
+        { action: 'POP', char: '}', line: 5, col: 5, stackSnapshot: ['{', '{'], pairId: 'while-body' },
+        { action: 'POP', char: '}', line: 6, col: 3, stackSnapshot: ['{'], pairId: 'if-body' },
+        { action: 'POP', char: '}', line: 7, col: 1, stackSnapshot: [], pairId: 'main-body' },
       ]),
     },
   },

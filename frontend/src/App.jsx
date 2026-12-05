@@ -16,6 +16,7 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [apiMessage, setApiMessage] = useState('Preset trace loaded · demo mode');
+  const [workspaceView, setWorkspaceView] = useState('analyzer');
 
   const trace = payload?.trace || [];
   const activeStep = trace[step] || null;
@@ -62,9 +63,15 @@ export default function App() {
       setStep(0);
       setApiMessage('Live C trace connected');
     } catch (error) {
-      setPayload(null);
       setStep(0);
-      setApiMessage(`C backend unavailable: ${error.message}. Start the backend or choose a preset demo.`);
+      const demo = demos.find((item) => item.id === selectedDemo && item.code === code);
+      if (demo) {
+        setPayload(demo.result);
+        setApiMessage(`C backend unavailable (${error.message}) · showing preset trace`);
+      } else {
+        setPayload(null);
+        setApiMessage(`C backend unavailable: ${error.message}. Start the C backend to analyze edited code.`);
+      }
     } finally {
       setLoading(false);
     }
@@ -119,7 +126,10 @@ export default function App() {
           </div>
 
           <div className="workspace-toolbar">
-            <div className="workspace-tabs"><span className="tab-active"><Code2 size={14} /> analyzer</span><span className="tab-separator">/</span><span>trace console</span></div>
+            <div className="workspace-tabs" role="tablist" aria-label="Analyzer views">
+              <button className={`workspace-tab ${workspaceView === 'analyzer' ? 'tab-active' : ''}`} role="tab" aria-selected={workspaceView === 'analyzer'} onClick={() => setWorkspaceView('analyzer')}><Code2 size={14} /> analyzer</button>
+              <button className={`workspace-tab ${workspaceView === 'trace' ? 'tab-active' : ''}`} role="tab" aria-selected={workspaceView === 'trace'} onClick={() => setWorkspaceView('trace')}>trace console <span className="tab-count">{trace.length}</span></button>
+            </div>
             <div className="toolbar-right"><span className={`connection-pill ${payload ? 'connected' : 'disconnected'}`}><i />{apiMessage.startsWith('Live') ? 'C BACKEND LIVE' : 'TRACE PREVIEW'}</span>
               <button className="reset-button" onClick={() => { loadDemo(demos[0]); }} title="Reset to valid sample"><RotateCcw size={14} /> Reset</button>
             </div>
@@ -140,6 +150,7 @@ export default function App() {
             loading={loading}
             apiMessage={apiMessage}
             selectedDemo={selectedDemo}
+            workspaceView={workspaceView}
           />
           <div className="workspace-footnote"><span><ArrowDown size={13} /> Source analysis stays in the C backend</span><span>Stack operations: PUSH · PEEK · POP</span></div>
         </section>
