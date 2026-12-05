@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
-import { javascript } from '@codemirror/lang-javascript';
 import { Decoration, EditorView } from '@codemirror/view';
 import { StateEffect, StateField } from '@codemirror/state';
 import { bracketMatching } from '@codemirror/language';
@@ -68,7 +67,7 @@ export default function CodeEditor({ code, onChange, currentEvent, error, trace,
   const viewRef = useRef(null);
   const wrapperRef = useRef(null);
   const [arc, setArc] = useState(null);
-  const extensions = useMemo(() => [javascript(), bracketMatching(), scannerField, editorTheme], []);
+  const extensions = useMemo(() => [bracketMatching(), scannerField], []);
   const scanPosition = currentEvent ? eventOffset(code, currentEvent) : null;
   const errorPosition = error?.line ? eventOffset(code, { line: error.line, col: error.column || 1 }) : null;
   const pairMap = useMemo(() => pairedPositionMap(code, trace), [code, trace]);
@@ -118,6 +117,7 @@ export default function CodeEditor({ code, onChange, currentEvent, error, trace,
         value={code}
         height="100%"
         extensions={extensions}
+        theme={editorTheme}
         onChange={onChange}
         onCreateEditor={(view) => { viewRef.current = view; }}
         basicSetup={{ foldGutter: true, highlightSelectionMatches: true, autocompletion: false, closeBrackets: false }}

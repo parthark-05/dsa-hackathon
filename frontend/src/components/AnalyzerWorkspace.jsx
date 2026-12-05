@@ -5,6 +5,7 @@ import CodeEditor from './CodeEditor.jsx';
 import StackTower from './StackTower.jsx';
 import Scrubber from './Scrubber.jsx';
 import ComplexityHud from './ComplexityHud.jsx';
+import TraceConsole from './TraceConsole.jsx';
 
 function setTilt(event) {
   const rect = event.currentTarget.getBoundingClientRect();
@@ -23,7 +24,7 @@ function resetTilt(event) {
   event.currentTarget.style.setProperty('--spot-y', '50%');
 }
 
-export default function AnalyzerWorkspace({ code, onCodeChange, payload, activeStep, stepIndex, setStepIndex, playing, setPlaying, speed, setSpeed, onAnalyze, loading, apiMessage }) {
+export default function AnalyzerWorkspace({ code, onCodeChange, payload, activeStep, stepIndex, setStepIndex, playing, setPlaying, speed, setSpeed, onAnalyze, loading, apiMessage, workspaceView }) {
   const gridRef = useRef(null);
   const [errorAnchor, setErrorAnchor] = useState(null);
   const [laser, setLaser] = useState(null);
@@ -67,13 +68,13 @@ export default function AnalyzerWorkspace({ code, onCodeChange, payload, activeS
 
   return (
     <div className="workspace-shell">
-      <div className="workspace-grid" ref={gridRef}>
+      {workspaceView === 'trace' ? <TraceConsole trace={trace} stepIndex={stepIndex} setStepIndex={setStepIndex} /> : <div className="workspace-grid" ref={gridRef}>
         <section className="glass-panel editor-panel tilt-panel" onPointerMove={updateSpot} onPointerLeave={resetTilt}>
           <div className="panel-heading editor-heading">
-            <div className="file-tab"><FileCode2 size={15} /><span>source.sample</span><span className="file-extension">JS</span></div>
-            <div className="editor-meta"><span>UTF-8</span><span>SPACES: 2</span><ChevronDown size={13} /></div>
+          <div className="file-tab"><FileCode2 size={15} /><span>source.sample</span><span className="file-extension">C</span></div>
+          <div className="editor-meta"><span>UTF-8</span><span>STACK TRACE FROM C</span><ChevronDown size={13} /></div>
           </div>
-          <div className="editor-subbar"><span><i className="language-dot" /> JAVASCRIPT SAMPLE</span><span>{code.split('\n').length} LINES · {code.length} CHARS</span></div>
+          <div className="editor-subbar"><span><i className="language-dot" /> C SOURCE</span><span>{code.split('\n').length} LINES · {code.length} CHARS</span></div>
           <CodeEditor code={code} onChange={onCodeChange} currentEvent={activeStep} error={payload?.error} trace={trace} onErrorPosition={receiveErrorAnchor} />
           <div className="editor-bottomline"><span><span className="keyboard-key">⌘</span> + ENTER TO ANALYZE</span><span>{currentLine ? `Ln ${currentLine}, Col ${currentColumn || 1}` : 'Ready'}</span></div>
         </section>
@@ -85,7 +86,7 @@ export default function AnalyzerWorkspace({ code, onCodeChange, payload, activeS
             <circle cx={laser.start.x} cy={laser.start.y} r="3" /><circle cx={laser.end.x} cy={laser.end.y} r="3" />
           </svg>
         )}
-      </div>
+      </div>}
 
       <div className="trace-bar glass-panel">
         <Scrubber count={trace.length} index={stepIndex} setIndex={setStepIndex} playing={playing} setPlaying={setPlaying} speed={speed} setSpeed={setSpeed} />

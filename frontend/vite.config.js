@@ -8,9 +8,11 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       host: '0.0.0.0',
+      port: 5173,
+      strictPort: true,
       proxy: {
         '/api': {
-          target: env.VITE_BACKEND_URL || 'http://localhost:8080',
+          target: env.VITE_BACKEND_URL || 'http://localhost:3000',
           changeOrigin: true,
         },
       },

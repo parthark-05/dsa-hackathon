@@ -6,8 +6,8 @@ function display(value, suffix = '') {
 
 export default function ComplexityHud({ metrics, depth = 0 }) {
   const cards = [
-    { icon: Activity, label: 'TIME COMPLEXITY', value: 'O(n)' },
-    { icon: Layers3, label: 'SPACE COMPLEXITY', value: 'O(n)' },
+    { icon: Activity, label: 'TIME COMPLEXITY', value: metrics?.timeComplexity || 'O(n)' },
+    { icon: Layers3, label: 'SPACE COMPLEXITY', value: metrics?.spaceComplexity || 'O(n)' },
     { icon: Clock3, label: 'MAX STACK DEPTH', value: display(metrics?.maxStackDepth ?? (metrics ? 0 : null)) },
     { icon: Timer, label: 'EXECUTION TIME', value: display(metrics?.executionTimeMs, ' ms') },
   ];
