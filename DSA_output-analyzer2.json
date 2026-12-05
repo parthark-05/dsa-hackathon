@@ -1,0 +1,55 @@
+{
+  "isValid": false,
+  "summary": {
+    "totalLines": 10,
+    "tokensScanned": 34,
+    "maxBracketDepth": 2,
+    "maxControlDepth": 1,
+    "maxCallDepth": 2,
+    "timeComplexity": "O(n)",
+    "spaceComplexity": "O(n)"
+  },
+  "errors": [
+    {
+      "type": "MISMATCHED_DELIMITER",
+      "message": "Expected '}' to match '{' from line 1, col 12, but found ')'",
+      "line": 4,
+      "col": 3,
+      "expected": "}",
+      "found": ")"
+    }
+  ],
+  "syntaxSteps": [
+    {
+      "stepIndex": 0,
+      "line": 1,
+      "col": 9,
+      "action": "PUSH",
+      "symbol": "(",
+      "stackType": "DELIMITER",
+      "reason": "Opened parameter list",
+      "stackSnapshot": [
+        { "symbol": "(", "line": 1, "col": 9 }
+      ],
+      "isError": false
+    }
+  ],
+  "callStackSteps": [
+    {
+      "stepIndex": 0,
+      "line": 1,
+      "action": "CALL_PUSH",
+      "functionName": "main",
+      "callStackSnapshot": ["main()"],
+      "note": "Entered main()"
+    },
+    {
+      "stepIndex": 1,
+      "line": 3,
+      "action": "RETURN_POP",
+      "functionName": "main",
+      "callStackSnapshot": [],
+      "note": "Returned from main()"
+    }
+  ]
+}
