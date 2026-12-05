@@ -1,0 +1,11 @@
+Frontend UI Requirements
+
+    Header Bar: Project title + 4 Preset Buttons (1. Valid C Program, 2. String/Comment Trap, 3. Bracket Mismatch, 4. Call Stack Recursion/Trace) + Analyze Code button.
+
+    Left Pane (Editor): Monospace textarea/editor with synced line numbers. Highlight lines present in errors[].line in red, and the active syntaxSteps[currentStep].line in yellow/cyan.
+
+    Right Pane (Tabs or Split Stack View):
+
+        Tab 1 — Syntax & Delimiter Stack: Vertical LIFO stack container rendering stackSnapshot bottom-to-top. Includes ◀ Prev, Play/Pause, Next ▶ step controls + errors alert box + summary complexity pills (Time: O(n), Space: O(n), Max Depth).
+
+        Tab 2 — Execution Call Stack: Vertical LIFO stack container rendering callStackSnapshot bottom-to-top with step controls to demonstrate runtime function execution.
