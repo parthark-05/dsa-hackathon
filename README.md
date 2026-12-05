@@ -1,11 +1,15 @@
 # DSA Hackathon — Stack Syntax Analyzer
 
-The project visualizes a stack-based bracket validator. The analyzer itself belongs in the C backend; the Vite frontend presents the C service's ordered stack trace.
+The project visualizes a 3-pass stack-based C syntax validator and call-stack tracer. The analyzer itself runs in the compiled C backend (`src/c/analyzer.c`); the web UI in [`ui/`](ui/) is served directly by [`server/index.js`](server/index.js).
 
-## Frontend
+## Quick Start
 
-See [`frontend/README.md`](frontend/README.md) for setup and the `/api/validate` response contract. The frontend includes fixed trace fixtures for presentation demos while the C service is being developed.
+```bash
+node server/index.js
+```
+
+Then open `http://localhost:3000` in your browser (`server/index.js` auto-compiles `src/c/analyzer.c` with `gcc` if the binary is not already built).
 
 ## Scope
 
-The stack validates matching and nesting for `()`, `[]`, and `{}`. The project reports bracket-related errors; it does not execute submitted code or validate a language's complete grammar.
+The C engine validates matching and nesting for `()`, `[]`, and `{}`, tracks control-flow blocks (`if`/`else`, `for`, `while`, `switch`), and simulates runtime call-stack frames (`CALL_PUSH` / `RETURN_POP`) in $O(n)$ time and space.

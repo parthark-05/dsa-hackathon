@@ -16,6 +16,17 @@ const SRC_FILE = path.resolve(__dirname, '../src/c/analyzer.c');
 const ANALYZER_BIN = fs.existsSync(`./src/c/${BIN_NAME}`)
   ? `./src/c/${BIN_NAME}`
   : path.resolve(__dirname, '../src/c', BIN_NAME);
+const UI_DIR = path.resolve(__dirname, '../ui');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
 
 function ensureAnalyzerBinary() {
   if (fs.existsSync(ANALYZER_BIN)) return true;
@@ -165,6 +176,35 @@ async function handleAnalyze(req, res) {
   sendJson(res, 200, result.stdout);
 }
 
+function serveStaticUi(reqPath, res) {
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(reqPath);
+  } catch (_err) {
+    return false;
+  }
+
+  const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+  const resolvedPath = path.resolve(UI_DIR, relativePath);
+  if (resolvedPath !== UI_DIR && !resolvedPath.startsWith(UI_DIR + path.sep)) {
+    return false;
+  }
+  if (!fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) {
+    return false;
+  }
+
+  const ext = path.extname(resolvedPath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const content = fs.readFileSync(resolvedPath);
+  setCorsHeaders(res);
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': content.length,
+  });
+  res.end(content);
+  return true;
+}
+
 function createServer() {
   return http.createServer((req, res) => {
     const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -193,6 +233,12 @@ function createServer() {
       return;
     }
 
+    if (req.method === 'GET' && !reqUrl.pathname.startsWith('/api/')) {
+      if (serveStaticUi(reqUrl.pathname, res)) {
+        return;
+      }
+    }
+
     sendJson(res, 404, {
       error: `Route not found: ${req.method} ${reqUrl.pathname}`,
     });
@@ -203,7 +249,7 @@ if (require.main === module) {
   ensureAnalyzerBinary();
   const server = createServer();
   server.listen(PORT, () => {
-    console.log(`C Analyzer backend listening on http://localhost:${PORT}`);
+    console.log(`C Analyzer backend & UI listening on http://localhost:${PORT}`);
   });
 }
 

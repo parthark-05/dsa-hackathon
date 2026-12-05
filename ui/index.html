@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080808" />
+    <title>STACKTRACE.C — Execution Analyzer &amp; Syntax Validator</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Crect x='2' y='2' width='28' height='4' fill='%23ff1e42'/%3E%3Ctext x='5' y='24' font-family='monospace' font-size='16' font-weight='bold' fill='%23f5f5f5'%3E%7B%7D%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="swiss-cross"></span>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-title">STACKTRACE<span>.C</span></div>
+            <div class="brand-sub">00 // C EXECUTION ANALYZER &amp; SYNTAX VALIDATOR</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div id="health-pill" class="health-pill is-checking" title="Backend /api/health status">
+            <span class="dot"></span>
+            <span id="health-text">CHECKING C ENGINE</span>
+          </div>
+          <button id="analyze-btn" class="analyze-btn swiss-press" type="button">
+            <span class="btn-icon" aria-hidden="true">&#9654;</span>
+            <span>Analyze Code</span>
+            <kbd>Ctrl+Enter</kbd>
+          </button>
+        </div>
+      </header>
+
+      <section class="preset-strip" role="group" aria-label="C Code Presets">
+        <span class="preset-tag">01 // PRESET PROGRAMS</span>
+        <div id="preset-buttons" class="preset-buttons"></div>
+      </section>
+
+      <section class="summary-strip" aria-label="Analysis metrics and verdict">
+        <div class="summary-top-row">
+          <div id="verdict-badge" class="verdict-badge is-idle">
+            <span class="verdict-dot"></span>
+            <span id="verdict-text">READY TO ANALYZE</span>
+          </div>
+
+          <div class="pipeline-pills" aria-label="Three-pass C engine stages">
+            <span class="pipe-pill"><b>01</b> State-Machine Lexer</span>
+            <span class="pipe-arrow" aria-hidden="true">/</span>
+            <span class="pipe-pill"><b>02</b> Delimiter &amp; Control Stacks</span>
+            <span class="pipe-arrow" aria-hidden="true">/</span>
+            <span class="pipe-pill"><b>03</b> Call Stack Simulator</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span>TIME COMPLEXITY</span>
+            <strong id="metric-time" class="text-accent">O(n)</strong>
+          </div>
+          <div class="metric-card">
+            <span>SPACE COMPLEXITY</span>
+            <strong id="metric-space">O(n)</strong>
+          </div>
+          <div class="metric-card">
+            <span>MAX BRACKET</span>
+            <strong id="metric-bracket">&mdash;</strong>
+          </div>
+          <div class="metric-card">
+            <span>MAX CONTROL</span>
+            <strong id="metric-control">&mdash;</strong>
+          </div>
+          <div class="metric-card">
+            <span>MAX CALL</span>
+            <strong id="metric-call">&mdash;</strong>
+          </div>
+          <div class="metric-card">
+            <span>TOKENS</span>
+            <strong id="metric-tokens">&mdash;</strong>
+          </div>
+          <div class="metric-card">
+            <span>LATENCY</span>
+            <strong id="metric-latency">&mdash;</strong>
+          </div>
+        </div>
+      </section>
+
+      <main class="workspace-grid">
+        <!-- LEFT PANE: C CODE EDITOR -->
+        <section class="panel editor-panel swiss-crop-box" aria-label="C Source Code Editor">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="section-idx">02 //</span>
+              <h2>source.c</h2>
+              <span class="lang-badge">C99 / STDIN</span>
+            </div>
+            <div class="editor-legend">
+              <span class="legend-item"><i class="swatch swatch-active"></i> Active Step</span>
+              <span class="legend-item"><i class="swatch swatch-error"></i> Error Line</span>
+              <button id="reset-btn" class="ghost-btn" type="button" title="Reload selected preset">Reset</button>
+            </div>
+          </div>
+
+          <div class="editor-container">
+            <div id="editor-gutter" class="editor-gutter" aria-hidden="true"></div>
+            <div class="editor-surface">
+              <div id="editor-backdrop" class="editor-backdrop" aria-hidden="true"></div>
+              <textarea
+                id="code-input"
+                class="code-input"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                wrap="off"
+                aria-label="C source code input"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="editor-footer">
+            <span id="cursor-pos">Ln 1, Col 1</span>
+            <span id="doc-stats">0 lines &middot; 0 chars</span>
+            <span id="status-note" class="status-note">Executed natively by ./src/c/analyzer</span>
+          </div>
+
+          <!-- ERRORS ALERT BOX -->
+          <div id="errors-box" class="errors-box" aria-live="polite">
+            <div class="errors-header">
+              <span id="errors-title">03 // DIAGNOSTICS</span>
+              <span id="errors-count" class="errors-count">0 ERRORS</span>
+            </div>
+            <div id="errors-list" class="errors-list">
+              <div class="errors-empty">Run analysis to inspect syntax and control-flow diagnostics.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANE: TABBED STACK VISUALIZER -->
+        <section class="panel stack-panel swiss-crop-box" aria-label="Live LIFO Stack Visualizer">
+          <div class="panel-header stack-header">
+            <div class="tab-bar" role="tablist" aria-label="Stack Views">
+              <button
+                id="tab-btn-syntax"
+                class="tab-btn is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="tab-panel-syntax"
+              >
+                <span>04 // Syntax &amp; Control Stacks</span>
+                <span id="syntax-count-badge" class="tab-badge">0</span>
+              </button>
+              <button
+                id="tab-btn-call"
+                class="tab-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="tab-panel-call"
+              >
+                <span>05 // Execution Call Stack</span>
+                <span id="call-count-badge" class="tab-badge">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: SYNTAX & CONTROL STACKS -->
+          <div id="tab-panel-syntax" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-syntax">
+            <div class="controls-bar">
+              <div class="playback-group">
+                <button id="syn-prev-btn" class="ctrl-btn" type="button" title="Previous step">&#9664; Prev</button>
+                <button id="syn-play-btn" class="ctrl-btn ctrl-primary" type="button">Play</button>
+                <button id="syn-next-btn" class="ctrl-btn" type="button" title="Next step">Next &#9654;</button>
+              </div>
+
+              <div class="scrubber-wrap">
+                <input id="syn-scrubber" type="range" min="0" max="0" value="0" aria-label="Syntax step scrubber" />
+              </div>
+
+              <div class="step-meta">
+                <span id="syn-step-counter">STEP 0 / 0</span>
+                <div class="speed-group" role="group" aria-label="Syntax playback speed">
+                  <button class="speed-btn" data-speed="0.5" type="button">0.5&times;</button>
+                  <button class="speed-btn is-active" data-speed="1" type="button">1&times;</button>
+                  <button class="speed-btn" data-speed="2" type="button">2&times;</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <span class="filter-label">FILTER TRACE</span>
+              <div id="syn-filters" class="filter-chips">
+                <button class="filter-chip is-active" data-filter="ALL" type="button">All Steps</button>
+                <button class="filter-chip" data-filter="DELIMITER" type="button">Delimiter Only</button>
+                <button class="filter-chip" data-filter="CONTROL" type="button">Control Only</button>
+                <button class="filter-chip" data-filter="ERROR" type="button">Errors Only</button>
+              </div>
+            </div>
+
+            <div id="syn-step-banner" class="step-banner is-idle">
+              <div class="step-banner-top">
+                <span id="syn-action-pill" class="action-pill">IDLE</span>
+                <span id="syn-stacktype-pill" class="stacktype-pill">&mdash;</span>
+                <span id="syn-loc-pill" class="loc-pill">Ln &mdash;, Col &mdash;</span>
+              </div>
+              <p id="syn-reason-text" class="step-reason">Click Analyze Code or select a preset to trace stack operations.</p>
+            </div>
+
+            <div class="dual-stacks-grid">
+              <!-- DELIMITER STACK -->
+              <div class="tower-card">
+                <div class="tower-head">
+                  <div>
+                    <span class="tower-eyebrow">PASS 2 &middot; LIFO</span>
+                    <h3>Delimiter Stack</h3>
+                  </div>
+                  <span class="tower-top-readout">TOP <b id="delim-top-val">&mdash;</b></span>
+                </div>
+                <div id="delim-stage" class="tower-stage">
+                  <div class="tower-rail" aria-hidden="true"></div>
+                  <div id="delim-blocks" class="stack-blocks" aria-live="polite"></div>
+                  <div class="tower-base">
+                    <span>STACK BASE</span>
+                    <b id="delim-count">0 ITEMS</b>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CONTROL STACK -->
+              <div class="tower-card">
+                <div class="tower-head">
+                  <div>
+                    <span class="tower-eyebrow">PASS 2 &middot; NESTING</span>
+                    <h3>Control Stack</h3>
+                  </div>
+                  <span class="tower-top-readout">TOP <b id="ctrl-top-val">&mdash;</b></span>
+                </div>
+                <div id="ctrl-stage" class="tower-stage tower-stage-compact">
+                  <div class="tower-rail" aria-hidden="true"></div>
+                  <div id="ctrl-blocks" class="stack-blocks" aria-live="polite"></div>
+                  <div class="tower-base">
+                    <span>STACK BASE</span>
+                    <b id="ctrl-count">0 ITEMS</b>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="trace-list-wrap">
+              <div class="trace-list-head">
+                <span>SYNTAX TRACE LOG</span>
+                <small>Click any step to inspect</small>
+              </div>
+              <div id="syn-trace-list" class="trace-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: EXECUTION CALL STACK -->
+          <div id="tab-panel-call" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-call" hidden>
+            <div class="controls-bar">
+              <div class="playback-group">
+                <button id="call-prev-btn" class="ctrl-btn" type="button" title="Previous call step">&#9664; Prev</button>
+                <button id="call-play-btn" class="ctrl-btn ctrl-primary" type="button">Play</button>
+                <button id="call-next-btn" class="ctrl-btn" type="button" title="Next call step">Next &#9654;</button>
+              </div>
+
+              <div class="scrubber-wrap">
+                <input id="call-scrubber" type="range" min="0" max="0" value="0" aria-label="Call stack step scrubber" />
+              </div>
+
+              <div class="step-meta">
+                <span id="call-step-counter">STEP 0 / 0</span>
+                <div class="speed-group" role="group" aria-label="Call stack playback speed">
+                  <button class="call-speed-btn" data-speed="0.5" type="button">0.5&times;</button>
+                  <button class="call-speed-btn is-active" data-speed="1" type="button">1&times;</button>
+                  <button class="call-speed-btn" data-speed="2" type="button">2&times;</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="call-step-banner" class="step-banner is-idle">
+              <div class="step-banner-top">
+                <span id="call-action-pill" class="action-pill">IDLE</span>
+                <span id="call-func-pill" class="stacktype-pill">&mdash;</span>
+                <span id="call-loc-pill" class="loc-pill">Ln &mdash;</span>
+              </div>
+              <p id="call-note-text" class="step-reason">Run analysis on a C program with functions to trace runtime call frames.</p>
+            </div>
+
+            <div class="call-split-grid">
+              <div class="tower-card">
+                <div class="tower-head">
+                  <div>
+                    <span class="tower-eyebrow">PASS 3 &middot; RUNTIME FRAMES</span>
+                    <h3>Execution Call Stack</h3>
+                  </div>
+                  <span class="tower-top-readout">ACTIVE <b id="call-top-val">&mdash;</b></span>
+                </div>
+                <div id="call-stage" class="tower-stage tower-stage-call">
+                  <div class="tower-rail" aria-hidden="true"></div>
+                  <div id="call-blocks" class="stack-blocks stack-blocks-wide" aria-live="polite"></div>
+                  <div class="tower-base">
+                    <span>CALL STACK BASE</span>
+                    <b id="call-count">0 FRAMES</b>
+                  </div>
+                </div>
+              </div>
+
+              <div class="trace-list-wrap trace-list-tall">
+                <div class="trace-list-head">
+                  <span>CALL TRACE TIMELINE</span>
+                  <small>Max depth cap: 64</small>
+                </div>
+                <div id="call-trace-list" class="trace-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
