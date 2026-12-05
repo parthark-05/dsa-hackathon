@@ -9,11 +9,33 @@ const C_TYPES = new Set([
   'int', 'void', 'char', 'float', 'double', 'long', 'short', 'unsigned', 'signed',
 ]);
 
+const CUSTOM_PROGRAMS_KEY = 'stacktrace_custom_programs_v1';
+
+function loadCustomPrograms() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_PROGRAMS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_err) {
+    return [];
+  }
+}
+
+function saveCustomPrograms(list) {
+  try {
+    localStorage.setItem(CUSTOM_PROGRAMS_KEY, JSON.stringify(list));
+  } catch (_err) {
+    // Ignore storage quota errors
+  }
+}
+
 const state = {
   activePresetId: PRESETS[0].id,
+  customPrograms: loadCustomPrograms(),
   code: PRESETS[0].code,
   dirty: false,
   loading: false,
+  minimalView: false,
   analysis: null,
   latencyMs: null,
   activeTab: 'syntax', // 'syntax' | 'call'
@@ -29,6 +51,13 @@ const state = {
 };
 
 const el = {
+  minimalViewBtn: document.getElementById('minimal-view-btn'),
+  toggleAddProgramBtn: document.getElementById('toggle-add-program-btn'),
+  customProgramDrawer: document.getElementById('custom-program-drawer'),
+  useEditorCodeBtn: document.getElementById('use-editor-code-btn'),
+  customProgramName: document.getElementById('custom-program-name'),
+  customProgramCode: document.getElementById('custom-program-code'),
+  cancelCustomProgramBtn: document.getElementById('cancel-custom-program-btn'),
   presetButtons: document.getElementById('preset-buttons'),
   healthPill: document.getElementById('health-pill'),
   healthText: document.getElementById('health-text'),
@@ -664,16 +693,90 @@ function togglePlayback(which) {
   }
 }
 
+function getAllPrograms() {
+  return [...PRESETS, ...state.customPrograms];
+}
+
+function setSectionCollapsed(sectionName, collapsed) {
+  const section = document.querySelector(`[data-section="${sectionName}"]`);
+  const btn = document.querySelector(`[data-toggle-section="${sectionName}"]`);
+  if (!section || !btn) return;
+  section.classList.toggle('is-collapsed', collapsed);
+  btn.setAttribute('aria-expanded', String(!collapsed));
+  if (sectionName === 'summary') {
+    btn.textContent = collapsed ? '+ Show Metrics' : '− Hide Metrics';
+  } else {
+    btn.textContent = collapsed ? '+ Show' : '− Hide';
+  }
+}
+
+function toggleMinimalView(forceState) {
+  state.minimalView = typeof forceState === 'boolean' ? forceState : !state.minimalView;
+  el.minimalViewBtn.classList.toggle('is-active', state.minimalView);
+  el.minimalViewBtn.setAttribute('aria-pressed', String(state.minimalView));
+  el.minimalViewBtn.textContent = state.minimalView ? 'Full View' : 'Minimal View';
+
+  if (state.minimalView) {
+    setSectionCollapsed('summary', true);
+    setSectionCollapsed('synLog', true);
+    setSectionCollapsed('callLog', true);
+    const hasErrors = (state.analysis?.errors || []).length > 0;
+    setSectionCollapsed('diagnostics', !hasErrors);
+  } else {
+    ['presets', 'summary', 'editor', 'diagnostics', 'visualizer', 'synLog', 'callLog'].forEach((name) => {
+      setSectionCollapsed(name, false);
+    });
+  }
+}
+
+function openCustomProgramDrawer(prefillFromEditor = false) {
+  setSectionCollapsed('presets', false);
+  el.customProgramDrawer.hidden = false;
+  if (prefillFromEditor || !el.customProgramCode.value.trim()) {
+    el.customProgramCode.value = prefillFromEditor
+      ? state.code
+      : `int main() {\n  int arr[2] = {1, 2};\n  if (arr[0] < arr[1]) {\n    return 1;\n  }\n  return 0;\n}\n`;
+  }
+  el.customProgramName.focus();
+}
+
+function deleteCustomProgram(id) {
+  state.customPrograms = state.customPrograms.filter((p) => p.id !== id);
+  saveCustomPrograms(state.customPrograms);
+  if (state.activePresetId === id) {
+    loadPreset(PRESETS[0]);
+    return;
+  }
+  renderPresets();
+}
+
 function renderPresets() {
   const frag = document.createDocumentFragment();
-  PRESETS.forEach((preset) => {
+  getAllPrograms().forEach((preset) => {
+    const isCustom = Boolean(preset.isCustom);
+    const group = document.createElement('div');
+    group.className = 'preset-chip-group';
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `preset-btn${state.activePresetId === preset.id ? ' is-active' : ''}`;
     btn.textContent = preset.label;
-    btn.title = preset.description;
+    btn.title = preset.description || 'Custom C program';
     btn.addEventListener('click', () => loadPreset(preset));
-    frag.appendChild(btn);
+    group.appendChild(btn);
+
+    if (isCustom) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'preset-del-btn';
+      delBtn.title = `Remove "${preset.label}"`;
+      delBtn.setAttribute('aria-label', `Remove ${preset.label}`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => deleteCustomProgram(preset.id));
+      group.appendChild(delBtn);
+    }
+
+    frag.appendChild(group);
   });
   el.presetButtons.replaceChildren(frag);
 }
@@ -763,8 +866,56 @@ function loadPreset(preset) {
 function bindEvents() {
   el.analyzeBtn.addEventListener('click', analyzeCode);
   el.resetBtn.addEventListener('click', () => {
-    const preset = PRESETS.find((p) => p.id === state.activePresetId) || PRESETS[0];
+    const preset = getAllPrograms().find((p) => p.id === state.activePresetId) || PRESETS[0];
     loadPreset(preset);
+  });
+
+  el.minimalViewBtn.addEventListener('click', () => toggleMinimalView());
+
+  document.querySelectorAll('[data-toggle-section]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.toggleSection;
+      const section = document.querySelector(`[data-section="${name}"]`);
+      if (!section) return;
+      setSectionCollapsed(name, !section.classList.contains('is-collapsed'));
+    });
+  });
+
+  el.toggleAddProgramBtn.addEventListener('click', () => {
+    if (el.customProgramDrawer.hidden) {
+      openCustomProgramDrawer(false);
+    } else {
+      el.customProgramDrawer.hidden = true;
+    }
+  });
+
+  el.useEditorCodeBtn.addEventListener('click', () => {
+    el.customProgramCode.value = state.code;
+  });
+
+  el.cancelCustomProgramBtn.addEventListener('click', () => {
+    el.customProgramDrawer.hidden = true;
+  });
+
+  el.customProgramDrawer.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const label = el.customProgramName.value.trim();
+    const code = el.customProgramCode.value;
+    if (!label || !code.trim()) return;
+
+    const customPreset = {
+      id: `custom-${Date.now()}`,
+      label,
+      description: 'User custom C program',
+      code: code.endsWith('\n') ? code : `${code}\n`,
+      isCustom: true,
+    };
+    state.customPrograms = [...state.customPrograms, customPreset];
+    saveCustomPrograms(state.customPrograms);
+    el.customProgramName.value = '';
+    el.customProgramCode.value = '';
+    el.customProgramDrawer.hidden = true;
+    loadPreset(customPreset);
   });
 
   el.codeInput.addEventListener('input', () => {

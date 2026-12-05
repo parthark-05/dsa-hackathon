@@ -1,5 +1,19 @@
 export const PRESETS = [
   {
+    id: 'simple',
+    label: '0. Simple Stack',
+    badge: 'BASICS',
+    description: 'Minimal 7-line C program showing clean PUSH and POP stack operations.',
+    code: `int main() {
+  int nums[2] = {4, 8};
+  if (nums[0] < 8) {
+    return 1;
+  }
+  return 0;
+}
+`,
+  },
+  {
     id: 'valid',
     label: '1. Valid C Program',
     badge: 'BALANCED',
