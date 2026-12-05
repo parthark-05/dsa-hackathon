@@ -1,0 +1,13 @@
+{
+  "name": "dsa-hackathon-backend",
+  "version": "1.0.0",
+  "description": "C Code Execution Analyzer & Syntax Validator Backend (C Stack Engine + Node HTTP Bridge)",
+  "main": "server/index.js",
+  "scripts": {
+    "build:c": "gcc -O2 -Wall -Wextra -o src/c/analyzer src/c/analyzer.c",
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

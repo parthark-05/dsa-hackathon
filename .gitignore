@@ -1,0 +1,10 @@
+# Compiled C analyzer binaries (build locally on each machine)
+src/c/analyzer
+src/c/analyzer.exe
+*.o
+*.out
+
+# Node dependencies & OS files
+node_modules/
+.DS_Store
+Thumbs.db
